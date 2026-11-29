@@ -19,11 +19,18 @@ are recorded in [the model manifest](../Resources/Models/maia3-79m.json).
   `tool/export_maia3_onnx.py` for original export reproduction. We download the
   pinned export rather than asserting our newer reference toolchain recreates
   byte-identical ONNX files.
-- **Apple runtime:** Microsoft's official onnxruntime-swift-package-manager
-  1.24.2, source commit `b7fb7f7dea8a2469e6335d95a61b8f36d0dc83b2`. SwiftPM
-  verifies its declared binary archive checksum. The upstream manifest also
-  resolves an extensions archive; this package links only the core runtime
-  product, not the extensions product. [MIT license](../ThirdParty/ONNXRuntime/LICENSE).
+- **Apple runtime:** [Microsoft.ML.OnnxRuntime 1.24.2 on NuGet](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.24.2).
+  The original archive is 124,756,536 bytes with SHA-256
+  `782564d3d68e87269ea1812cc94710ad06fe014faf093f01a6f89d0bd58719d3`.
+  The provisioner preserves the iOS device and simulator libraries and
+  wraps the macOS arm64 dynamic library in a framework with a framework-relative
+  install name and local ad hoc signature. It assembles these slices into an
+  ignored XCFramework. The inference bindings are copied from Microsoft's
+  SwiftPM 1.24.2 revision `b7fb7f7dea8a2469e6335d95a61b8f36d0dc83b2`,
+  the wrapper revision used in 1.x builds and the October 2026 benchmarks.
+  Those builds obtained the native library from the original Microsoft SwiftPM
+  distribution. See the [vendor record](../ThirdParty/ONNXRuntime/README.md) and
+  [MIT license](../ThirdParty/ONNXRuntime/LICENSE).
 - **ChessCore:** the public SwiftChessTools package, minimum version 1.4.0,
   under its MIT license. No sources are copied or changed. Record its resolved
   commit when comparing measurements or updating the dependency.
@@ -43,6 +50,16 @@ This verifies the conversion's inference outputs; it is not a training-quality
 or playing-strength study.
 
 ## Asset management
+
+Run `python3 Scripts/provision-onnx-runtime.py` before SwiftPM resolves the
+package. The verified `.nupkg` is cached under `.build/onnx-runtime/downloads/`.
+The assembled `.build/onnx-runtime/onnxruntime.xcframework` includes Microsoft's
+license and third-party notices and a local receipt. Later runs verify that
+receipt, file hashes and symlink targets before reusing the framework.
+To use a previously downloaded copy of the pinned archive, pass
+`--archive /path/to/microsoft.ml.onnxruntime.1.24.2.nupkg`. The same archive
+verification applies. See [Troubleshooting](Troubleshooting.md) to rebuild a
+damaged cache.
 
 Downloaded models/checkpoints live in ignored local paths. Model provisioning
 uses temporary files followed by byte-count/SHA-256 verification and atomic

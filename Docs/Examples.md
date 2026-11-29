@@ -1,5 +1,9 @@
 # Examples
 
+Complete the [source checkout and runtime setup](../README.md#installation)
+before building these examples. Each inference example accepts the pinned model
+as a local file URL.
+
 ## Direct probabilities and two ratings
 
 ```swift

@@ -19,12 +19,30 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/Trickfest/SwiftChessTools.git", from: "1.4.0"),
-        .package(url: "https://github.com/microsoft/onnxruntime-swift-package-manager.git", exact: "1.24.2"),
     ],
     targets: [
+        // Provision the native slices from Microsoft's pinned NuGet package.
+        .binaryTarget(name: "onnxruntime", path: ".build/onnx-runtime/onnxruntime.xcframework"),
+        .target(
+            name: "OnnxRuntimeBindings",
+            dependencies: ["onnxruntime"],
+            path: "ThirdParty/ONNXRuntime/objectivec",
+            // Keep private C++ headers out of Objective-C symbol extraction for DocC.
+            exclude: [
+                "cxx_api.h", "cxx_utils.h", "error_utils.h", "ort_enums_internal.h",
+                "ort_env_internal.h", "ort_session_internal.h", "ort_value_internal.h",
+            ],
+            cxxSettings: [.define("SPM_BUILD")],
+            linkerSettings: [
+                // The NuGet iOS slices are static and need these system frameworks.
+                .linkedFramework("Foundation", .when(platforms: [.iOS])),
+                .linkedFramework("CoreFoundation", .when(platforms: [.iOS])),
+                .linkedFramework("CoreML", .when(platforms: [.iOS])),
+            ]
+        ),
         .target(name: "MaiaEmbedded", dependencies: [
             .product(name: "ChessCore", package: "SwiftChessTools"),
-            .product(name: "onnxruntime", package: "onnxruntime-swift-package-manager"),
+            "OnnxRuntimeBindings",
         ]),
         .target(name: "MaiaUCI", dependencies: ["MaiaEmbedded"]),
         .target(name: "MaiaBenchmarkSupport", dependencies: ["MaiaEmbedded", "MaiaUCI", .product(name: "ChessCore", package: "SwiftChessTools")], resources: [.copy("Resources/reference.json")]),
@@ -34,5 +52,6 @@ let package = Package(
         .executableTarget(name: "MaiaSoak", dependencies: ["MaiaUCI", "MaiaBenchmarkSupport"]),
         .testTarget(name: "MaiaUCITests", dependencies: ["MaiaUCI", "MaiaEmbedded"]),
         .testTarget(name: "MaiaEmbeddedTests", dependencies: ["MaiaEmbedded", "MaiaBenchmarkSupport"]),
-    ]
+    ],
+    cxxLanguageStandard: .cxx17
 )

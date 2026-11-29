@@ -5,11 +5,13 @@
 From a source checkout, run the asset-independent tests with:
 
 ```sh
+python3 Scripts/provision-onnx-runtime.py
 swift test
 ```
 
-No model or Python installation is required. The real-model lifecycle test skips
-when `MAIA_MODEL_PATH` is unset. To include it:
+Python is needed for one-time runtime provisioning. Once provisioned, the
+asset-independent tests run without model weights. The real-model lifecycle
+test skips when `MAIA_MODEL_PATH` is unset. To include it:
 
 ```sh
 Scripts/download-model.sh
@@ -24,6 +26,7 @@ rejection without depending on native inference timing.
 For a complete source validation run:
 
 ```sh
+python3 Scripts/provision-onnx-runtime.py
 Scripts/download-model.sh
 Scripts/validate.sh
 ```
@@ -34,9 +37,28 @@ package and reference-app builds. It requires Xcode and the downloaded model.
 Thread Sanitizer instruments Swift code; the prebuilt ONNX Runtime binary is not
 rebuilt with instrumentation. Local validation does not require GitHub Actions.
 
+For a clean-cache release check, start from a new checkout of the public tag.
+Provision the runtime, then give SwiftPM new scratch and shared cache paths:
+
+```sh
+git clone --branch v2.0.0 --depth 1 https://github.com/Trickfest/MaiaEmbedded.git
+cd MaiaEmbedded
+python3 Scripts/provision-onnx-runtime.py
+proof_dir="$(mktemp -d)"
+swift build --scratch-path "$proof_dir/scratch" --cache-path "$proof_dir/cache" \
+  --disable-dependency-cache --manifest-cache none
+```
+
+To test a consuming app, follow its provisioning instructions from a fresh
+checkout. Build with fresh Xcode derived data and source-package directories and
+pass `-disablePackageRepositoryCache`. The local validation script exercises the
+package schemes after provisioning. A hosted runner needs its own setup step to
+provision the framework before resolution.
+
 ## Command-line checks and benchmarks
 
 ```sh
+Scripts/download-model.sh
 swift run maia-smoke --iterations 20 --output .build/results/package.json
 swift run maia-soak --iterations 200
 Scripts/run-mac-benchmark.sh 30
@@ -55,7 +77,7 @@ and the distinction between sampled and kernel peak footprint.
 
 ## Native reference app
 
-After provisioning the model, open
+After provisioning the runtime and the model, open
 `Examples/MaiaBenchmark/MaiaBenchmark.xcodeproj`. The app runs on iPhone, iPad
 and Mac and exposes API/UCI checks, a short benchmark and a 20-minute session.
 See the [reference app guide](../Examples/MaiaBenchmark/README.md) for signing

@@ -9,6 +9,9 @@ Swift inference core, owns its command and output queues, and does not redirect
 process-wide streams. The macOS `maia-uci` executable is a stdin/stdout host for
 this same adapter.
 
+The library and CLI use the local ONNX Runtime framework provisioned from NuGet.
+See the repository's [installation guide](https://github.com/Trickfest/MaiaEmbedded#installation).
+
 ### Handshake and requests
 
 1. Create an engine with configuration and an ordered output callback.

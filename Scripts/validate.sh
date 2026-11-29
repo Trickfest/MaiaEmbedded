@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 [[ -f Resources/Models/maia3-79m.onnx ]] || {
     printf '%s\n' 'Run Scripts/download-model.sh before the complete local gate.' >&2; exit 1;
 }
+python3 Scripts/provision-onnx-runtime.py
 export MAIA_MODEL_PATH="$PWD/Resources/Models/maia3-79m.onnx"
 mkdir -p .build/results
 swift package dump-package > /dev/null
@@ -32,7 +33,7 @@ done
 for destination in 'platform=macOS,arch=arm64' 'generic/platform=iOS'; do
     xcodebuild -scheme MaiaUCI -configuration Release -destination "$destination" \
         -derivedDataPath .build/xcode-spi \
-        -clonedSourcePackagesDirPath .build/xcode-spi/SourcePackages CODE_SIGNING_ALLOWED=NO build
+        -clonedSourcePackagesDirPath .build/xcode-spi/SourcePackages ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
 done
 for license in LICENSE ThirdParty/Maia3/LICENSE ThirdParty/ONNXRuntime/LICENSE; do
     [[ -f "$license" ]] || { printf 'Missing license: %s\n' "$license" >&2; exit 1; }

@@ -5,7 +5,11 @@
 | Model missing / example build cannot copy it | Run `Scripts/download-model.sh`; use its resulting local URL or bundle copy. |
 | Incompatible size/hash/schema | Restore the pinned export. Renaming another Maia model does not make it compatible. |
 | Package cannot find ChessCore | Resolve the public SwiftChessTools dependency; remove unintended local overrides and retry package resolution. |
-| Runtime binary download fails | Resolve the pinned official ONNX SwiftPM dependency with network access; no runtime download occurs in the app. |
+| SwiftPM cannot find `onnxruntime.xcframework` | Run `python3 Scripts/provision-onnx-runtime.py` from the local MaiaEmbedded checkout before resolving Swift packages. Repeat it if you cleared `.build`. |
+| Runtime receipt or framework validation fails | Move `.build/onnx-runtime/onnxruntime.xcframework` aside and run the provisioner again. This also upgrades a framework left over from the early provisioning prototype. |
+| Cached NuGet archive fails verification | Move the reported file out of `.build/onnx-runtime/downloads/` and rerun the provisioner to fetch a verified copy. An existing copy can also be supplied with `--archive`. |
+| Xcode still tries to resolve Microsoft's Swift package | Replace the MaiaEmbedded 1.x remote reference with the provisioned 2.0 checkout and resolve packages again. Follow the [migration steps](../README.md#migrate-from-1x). |
+| A macOS build requests `x86_64` | Set your host application's macOS Architectures to `arm64`. The NuGet runtime's macOS slice targets Apple silicon. |
 | notLoaded | Await `prepare()` before direct predict/select. UCI clients await readyok. |
 | isready never completes | Check MaiaEmbedded error lines and startup timeout; no readyok is sent after failed preparation. |
 | go movetime/depth gives immediate result | Maia runs one inference. These controls do not add search or calibrate Elo. |

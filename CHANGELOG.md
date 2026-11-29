@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 2.0.0 - 2026-11-29
+
+- Build MaiaEmbedded with ONNX Runtime 1.24.2 native libraries provisioned from
+  Microsoft's official NuGet archive and the pinned Objective-C inference
+  bindings compiled from source.
+- Integrate using a provisioned public checkout as a local Swift package. Run
+  the runtime provisioner before package resolution. The setup change requires
+  a major release. The Swift APIs and Maia-3 79M model remain compatible.
+- Support iOS/iPadOS, arm64 iOS Simulator, and macOS on Apple silicon. Keep the
+  runtime framework and model separate from source releases.
+
 ## 1.1.0 - 2026-10-27
 
 - Rewrite public guides around package installation, API use, testing and model

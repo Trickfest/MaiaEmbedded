@@ -1,7 +1,5 @@
 # MaiaEmbedded
 
-[![Swift versions](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FTrickfest%2FMaiaEmbedded%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/Trickfest/MaiaEmbedded) [![Supported platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FTrickfest%2FMaiaEmbedded%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/Trickfest/MaiaEmbedded)
-
 MaiaEmbedded runs Maia-3 79M in-process from an iOS, iPadOS or macOS app. A
 native Swift API returns human-move probabilities and selects moves; `MaiaUCI`
 wraps the same core for clients that already speak UCI.
@@ -14,23 +12,48 @@ engine evaluations. Releases contain source; consumers build the package locally
 
 - **License:** AGPL-3.0-only package/model, with MIT dependencies and preserved
   upstream notices. See [Licensing](#licensing).
-- **Requirements:** Swift 6.2+, Xcode 26+, iOS/iPadOS 26+ or macOS 26+. Current
-  validation covers Apple silicon and arm64 simulators. Intel is unqualified.
+- **Requirements:** Xcode 26+ with Swift 6.2+, Python 3.9+ for build-time
+  provisioning, and an Apple silicon Mac. Targets are iOS/iPadOS 26+, arm64
+  iOS simulators, and macOS 26+ on arm64.
 - **Model:** explicitly provision the pinned 316 MB FP32 ONNX export. The
   library accepts a caller-owned local URL and never downloads during inference.
-- **Memory:** physical-device measurements peaked around 754–756 MiB on the tested
-  mobile devices. Supporting older devices needs additional evidence. See
-  [measured results](Docs/Benchmarks.md).
+- **Memory:** the October 2026 physical-device measurements peaked around
+  754–756 MiB on the tested mobile devices. See the runtime source and
+  measurement conditions in [Benchmarks](Docs/Benchmarks.md).
 
 ## Installation
 
-In Xcode, choose **File > Add Package Dependencies**, enter
-`https://github.com/Trickfest/MaiaEmbedded.git`, and select `MaiaEmbedded` for
-direct calls and/or `MaiaUCI` for line-based clients. A manifest client can use:
+### Check out and provision the runtime
+
+MaiaEmbedded 2.0 uses the native libraries from Microsoft's official ONNX
+Runtime 1.24.2 NuGet archive and builds the pinned Objective-C bindings from
+source. From a fresh directory, run:
+
+```sh
+git clone --branch v2.0.0 --depth 1 https://github.com/Trickfest/MaiaEmbedded.git
+cd MaiaEmbedded
+python3 Scripts/provision-onnx-runtime.py
+swift build
+```
+
+The provisioner downloads and verifies the archive, then assembles
+`.build/onnx-runtime/onnxruntime.xcframework` in the package checkout. Run it
+before opening the project or resolving Swift packages. Repeat provisioning
+after resetting the package's `.build` directory. The app's build uses SwiftPM,
+and Python runs only during provisioning on the build machine. See
+[Provenance](Docs/Provenance.md) for the archive identity and licenses and
+[Troubleshooting](Docs/Troubleshooting.md) for repairing a local cache.
+
+### Add the provisioned checkout to an app
+
+In Xcode, choose **File > Add Package Dependencies > Add Local**, select the
+provisioned MaiaEmbedded checkout, then add `MaiaEmbedded` for direct calls or
+`MaiaUCI` for line-based clients. Set the macOS app's build architecture to
+`arm64`. A manifest client can use a path relative to its own `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/Trickfest/MaiaEmbedded.git", from: "1.1.0"),
+    .package(path: "../MaiaEmbedded"),
 ],
 targets: [.target(name: "MyApp", dependencies: [
     .product(name: "MaiaEmbedded", package: "MaiaEmbedded"),
@@ -38,11 +61,20 @@ targets: [.target(name: "MyApp", dependencies: [
 ])]
 ```
 
-ONNX Runtime's official SwiftPM distribution is pinned to 1.24.2. No Python,
-Flutter, Android bridge, subprocess or inference service is embedded in an app.
-SwiftChessTools resolves from its public release; no sibling checkout is needed.
-Package builds and asset-independent tests work without model weights. SPI badges
-report its separate compatibility processing, which may initially be pending.
+### Migrate from 1.x
+
+Replace a 1.x Git URL dependency with the provisioned local checkout. In Xcode,
+remove the remote MaiaEmbedded package reference, add the checkout locally,
+and reselect the Maia products on your target. Resolve package dependencies so
+the lockfile no longer contains the old Microsoft SwiftPM runtime. Your Swift
+API calls and the pinned model stay the same.
+
+SwiftChessTools resolves from its public release. Package builds and tests that
+do not load a model need only the provisioned runtime. The
+[Swift Package Index listing](https://swiftpackageindex.com/Trickfest/MaiaEmbedded)
+can still help you discover the project. A URL-only SwiftPM or hosted index
+build needs a way to run the provisioning step before package resolution. Use
+the checkout workflow above to build 2.0 from source.
 
 ## Quick start with Swift Package Manager
 
@@ -137,7 +169,8 @@ swift run maia-soak --iterations 200
 swift run maia-uci --model Resources/Models/maia3-79m.onnx
 ```
 
-The local gate covers Debug/Release/Thread Sanitizer tests, actual-model
+Provision the runtime and download the model before running this gate. It
+covers Debug/Release/Thread Sanitizer tests, actual-model
 reference/API/UCI checks, CLI protocol, soak, benchmark and unsigned platform
 builds. [Benchmarks](Docs/Benchmarks.md) reports latency and memory measured on
 physical Apple hardware. [Testing](Docs/Testing.md) explains how to run checks

@@ -9,6 +9,9 @@ MaiaBenchmark reference app. Ordinary chess applications can depend directly on
 MaiaEmbedded and/or MaiaUCI. Use this product to check the pinned reference
 corpus, compare rating policies, validate UCI behavior or collect numeric reports.
 
+Provision the local ONNX Runtime framework before building the support product.
+See the repository's [installation guide](https://github.com/Trickfest/MaiaEmbedded#installation).
+
 ```swift
 import Foundation
 import MaiaBenchmarkSupport

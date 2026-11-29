@@ -1,5 +1,9 @@
 # Predict and select a human move
 
+Build from a public MaiaEmbedded checkout with ONNX Runtime provisioned from
+Microsoft's NuGet archive. The repository's [installation guide](https://github.com/Trickfest/MaiaEmbedded#installation)
+shows how to prepare the checkout and add it as a local Swift package.
+
 Use one prepared session for position or rating comparisons, and explicitly
 unload when the application feature finishes using it.
 

@@ -25,12 +25,16 @@ references are in [Provenance](Docs/Provenance.md).
 
 Project: https://github.com/microsoft/onnxruntime
 
-Apple integration: https://github.com/microsoft/onnxruntime-swift-package-manager
+Objective-C binding source: https://github.com/microsoft/onnxruntime-swift-package-manager
+Native runtime: [Microsoft.ML.OnnxRuntime 1.24.2](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.24.2)
 
 Copyright (c) Microsoft Corporation. Licensed under MIT; retain
-[the package license](ThirdParty/ONNXRuntime/LICENSE). The official SwiftPM
-package fetches and verifies its runtime binary archive. Runtime artifacts
-remain under ignored build directories, not vendored in this repository.
+[the package license](ThirdParty/ONNXRuntime/LICENSE). MaiaEmbedded ships the
+Objective-C inference binding source at the pinned Microsoft revision. The
+provisioner downloads the pinned NuGet archive and includes its `LICENSE` and
+`ThirdPartyNotices.txt` in the local XCFramework. Include these notices when
+distributing a consumer app that links the runtime.
+See [Provenance](Docs/Provenance.md) for source and archive identities.
 
 ## ChessCore / SwiftChessTools
 
