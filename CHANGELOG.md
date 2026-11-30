@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 2.1.0 - 2026-11-30
+
+- Restore Git URL installation. SwiftPM downloads and verifies the versioned
+  ONNX Runtime 1.24.2 XCFramework assembled from Microsoft's official NuGet
+  package. Developers and Swift Package Index builds can resolve the package
+  from a clean checkout.
+- Keep the Maia-3 79M model as a separately provisioned asset and retain the
+  existing inference and UCI APIs. The runtime archive is published separately
+  from MaiaEmbedded's source releases.
+
 ## 2.0.0 - 2026-11-29
 
 - Build MaiaEmbedded with ONNX Runtime 1.24.2 native libraries provisioned from

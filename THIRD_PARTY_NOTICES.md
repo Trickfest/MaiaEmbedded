@@ -31,8 +31,8 @@ Native runtime: [Microsoft.ML.OnnxRuntime 1.24.2](https://www.nuget.org/packages
 Copyright (c) Microsoft Corporation. Licensed under MIT; retain
 [the package license](ThirdParty/ONNXRuntime/LICENSE). MaiaEmbedded ships the
 Objective-C inference binding source at the pinned Microsoft revision. The
-provisioner downloads the pinned NuGet archive and includes its `LICENSE` and
-`ThirdPartyNotices.txt` in the local XCFramework. Include these notices when
+NuGet-derived XCFramework distributed as a [separate release asset](https://github.com/Trickfest/ONNXRuntimeAppleArtifacts/releases/tag/v1.24.2)
+includes Microsoft's `LICENSE` and `ThirdPartyNotices.txt`. Include these notices when
 distributing a consumer app that links the runtime.
 See [Provenance](Docs/Provenance.md) for source and archive identities.
 

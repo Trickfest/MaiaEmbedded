@@ -5,11 +5,10 @@
 From a source checkout, run the asset-independent tests with:
 
 ```sh
-python3 Scripts/provision-onnx-runtime.py
 swift test
 ```
 
-Python is needed for one-time runtime provisioning. Once provisioned, the
+SwiftPM downloads and verifies the runtime as part of package resolution. The
 asset-independent tests run without model weights. The real-model lifecycle
 test skips when `MAIA_MODEL_PATH` is unset. To include it:
 
@@ -26,34 +25,35 @@ rejection without depending on native inference timing.
 For a complete source validation run:
 
 ```sh
-python3 Scripts/provision-onnx-runtime.py
 Scripts/download-model.sh
 Scripts/validate.sh
 ```
 
 The script runs Debug/Release tests, Thread Sanitizer, real-model reference
 checks, UCI CLI checks, smoke/soak, a short benchmark, DocC, and Apple-platform
-package and reference-app builds. It requires Xcode and the downloaded model.
+package and reference-app builds. It requires Xcode, Python 3 and the downloaded
+model.
 Thread Sanitizer instruments Swift code; the prebuilt ONNX Runtime binary is not
 rebuilt with instrumentation. Local validation does not require GitHub Actions.
 
 For a clean-cache release check, start from a new checkout of the public tag.
-Provision the runtime, then give SwiftPM new scratch and shared cache paths:
+Give SwiftPM new scratch and shared cache paths so it fetches the published ZIP:
 
 ```sh
-git clone --branch v2.0.0 --depth 1 https://github.com/Trickfest/MaiaEmbedded.git
+git clone --branch v2.1.0 --depth 1 https://github.com/Trickfest/MaiaEmbedded.git
 cd MaiaEmbedded
-python3 Scripts/provision-onnx-runtime.py
 proof_dir="$(mktemp -d)"
-swift build --scratch-path "$proof_dir/scratch" --cache-path "$proof_dir/cache" \
+swift build --arch arm64 --scratch-path "$proof_dir/scratch" --cache-path "$proof_dir/cache" \
   --disable-dependency-cache --manifest-cache none
 ```
 
-To test a consuming app, follow its provisioning instructions from a fresh
-checkout. Build with fresh Xcode derived data and source-package directories and
-pass `-disablePackageRepositoryCache`. The local validation script exercises the
-package schemes after provisioning. A hosted runner needs its own setup step to
-provision the framework before resolution.
+To test a consumer, add MaiaEmbedded using the [public Git URL](../README.md#add-maiaembedded-to-an-app)
+in a separate SwiftPM project or app. Use new SwiftPM scratch and cache
+directories. For Xcode builds, use fresh derived data, package cache and
+source-package directories, and pass `-disablePackageRepositoryCache`. Confirm
+that package resolution downloads the runtime and that the consumer links the
+Maia products. The local validation script also exercises the package scheme
+used by Swift Package Index for its Apple platform builds.
 
 ## Command-line checks and benchmarks
 
@@ -77,7 +77,7 @@ and the distinction between sampled and kernel peak footprint.
 
 ## Native reference app
 
-After provisioning the runtime and the model, open
+After downloading the model, open
 `Examples/MaiaBenchmark/MaiaBenchmark.xcodeproj`. The app runs on iPhone, iPad
 and Mac and exposes API/UCI checks, a short benchmark and a 20-minute session.
 See the [reference app guide](../Examples/MaiaBenchmark/README.md) for signing

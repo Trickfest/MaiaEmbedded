@@ -7,10 +7,12 @@ embedded packages' upstream updates. No automatic upstream refresh occurs.
    revisions. Read their current primary-source license/format changes.
 2. Update the model manifest and loader pins for model changes. For a runtime
    update, verify Microsoft's NuGet archive and pin its URL, byte count and
-   SHA-256 in the provisioner. Update the runtime provenance and retain the
-   archive's licenses and matching Objective-C binding source notices. Preserve
-   reproducible export/reference tooling identities and keep generated libraries
-   and model weights out of commits.
+   SHA-256 in the provisioner. Follow the [artifact build instructions](https://github.com/Trickfest/ONNXRuntimeAppleArtifacts/tree/v1.24.2#reproduce-the-archive)
+   to assemble, verify and publish a new versioned XCFramework ZIP. Pin the
+   published URL and SwiftPM checksum in `Package.swift`. Update the runtime
+   provenance and preserve Microsoft's licenses, notices and matching
+   Objective-C binding origin. Keep generated libraries and model weights out
+   of commits, and keep export and reference tooling pinned.
 3. Compare encoding, history orientation/padding, vocabulary, tensor shapes,
    value-head order and sampling conventions to the pinned upstream. Do not
    silently accept a new model because it has the same filename.
@@ -26,9 +28,9 @@ embedded packages' upstream updates. No automatic upstream refresh occurs.
    Unreleased. Compare public API changes against the most recent compatible
    release and bump the semantic version appropriately.
 7. Remove obsolete ignored model files only after establishing the replacement.
-   Verify provisioning from a fresh public checkout and build a consumer using
-   the provisioned tag. Check source archive contents and retained notices
-   before publishing an authorized release.
+   Verify runtime download from a fresh public checkout and build a consumer
+   that resolves the package by Git URL. Check source archive contents and
+   retained notices before publishing an authorized release.
 
 Keep source-only releases reproducible with pinned assets and retained notices.
 GitHub-hosted checks remain optional/manual-only.

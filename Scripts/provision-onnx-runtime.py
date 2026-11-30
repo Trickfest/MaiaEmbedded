@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Prepare the pinned Microsoft ONNX Runtime package for local SwiftPM use."""
+"""Assemble the Apple XCFramework from the pinned Microsoft NuGet package."""
 
 import argparse
 import hashlib

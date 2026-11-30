@@ -12,9 +12,8 @@ engine evaluations. Releases contain source; consumers build the package locally
 
 - **License:** AGPL-3.0-only package/model, with MIT dependencies and preserved
   upstream notices. See [Licensing](#licensing).
-- **Requirements:** Xcode 26+ with Swift 6.2+, Python 3.9+ for build-time
-  provisioning, and an Apple silicon Mac. Targets are iOS/iPadOS 26+, arm64
-  iOS simulators, and macOS 26+ on arm64.
+- **Requirements:** Xcode 26+ with Swift 6.2+ and an Apple silicon Mac.
+  Targets are iOS/iPadOS 26+, arm64 iOS simulators, and macOS 26+ on arm64.
 - **Model:** explicitly provision the pinned 316 MB FP32 ONNX export. The
   library accepts a caller-owned local URL and never downloads during inference.
 - **Memory:** the October 2026 physical-device measurements peaked around
@@ -23,37 +22,17 @@ engine evaluations. Releases contain source; consumers build the package locally
 
 ## Installation
 
-### Check out and provision the runtime
+### Add MaiaEmbedded to an app
 
-MaiaEmbedded 2.0 uses the native libraries from Microsoft's official ONNX
-Runtime 1.24.2 NuGet archive and builds the pinned Objective-C bindings from
-source. From a fresh directory, run:
-
-```sh
-git clone --branch v2.0.0 --depth 1 https://github.com/Trickfest/MaiaEmbedded.git
-cd MaiaEmbedded
-python3 Scripts/provision-onnx-runtime.py
-swift build
-```
-
-The provisioner downloads and verifies the archive, then assembles
-`.build/onnx-runtime/onnxruntime.xcframework` in the package checkout. Run it
-before opening the project or resolving Swift packages. Repeat provisioning
-after resetting the package's `.build` directory. The app's build uses SwiftPM,
-and Python runs only during provisioning on the build machine. See
-[Provenance](Docs/Provenance.md) for the archive identity and licenses and
-[Troubleshooting](Docs/Troubleshooting.md) for repairing a local cache.
-
-### Add the provisioned checkout to an app
-
-In Xcode, choose **File > Add Package Dependencies > Add Local**, select the
-provisioned MaiaEmbedded checkout, then add `MaiaEmbedded` for direct calls or
-`MaiaUCI` for line-based clients. Set the macOS app's build architecture to
-`arm64`. A manifest client can use a path relative to its own `Package.swift`:
+In Xcode, choose **File > Add Package Dependencies** and enter
+`https://github.com/Trickfest/MaiaEmbedded.git`. Select version 2.1.0 or later in
+the 2.x release line and add `MaiaEmbedded` for direct calls or `MaiaUCI` for an
+in-process UCI adapter. Set the macOS app's build architecture to `arm64`.
+A Swift package manifest can specify the same URL:
 
 ```swift
 dependencies: [
-    .package(path: "../MaiaEmbedded"),
+    .package(url: "https://github.com/Trickfest/MaiaEmbedded.git", from: "2.1.0"),
 ],
 targets: [.target(name: "MyApp", dependencies: [
     .product(name: "MaiaEmbedded", package: "MaiaEmbedded"),
@@ -61,20 +40,32 @@ targets: [.target(name: "MyApp", dependencies: [
 ])]
 ```
 
-### Migrate from 1.x
+SwiftPM downloads the pinned ONNX Runtime 1.24.2 XCFramework from the public
+[runtime artifact release](https://github.com/Trickfest/ONNXRuntimeAppleArtifacts/releases/tag/v1.24.2)
+and verifies its SHA-256 against `Package.swift`. The archive is assembled from
+Microsoft's official NuGet package. SwiftPM compiles the vendored Objective-C
+bindings from source, and the app loads the separately downloaded model from a
+local file. See [Provenance](Docs/Provenance.md) for the source and licenses.
 
-Replace a 1.x Git URL dependency with the provisioned local checkout. In Xcode,
-remove the remote MaiaEmbedded package reference, add the checkout locally,
-and reselect the Maia products on your target. Resolve package dependencies so
-the lockfile no longer contains the old Microsoft SwiftPM runtime. Your Swift
-API calls and the pinned model stay the same.
+### Build from a checkout
 
-SwiftChessTools resolves from its public release. Package builds and tests that
-do not load a model need only the provisioned runtime. The
-[Swift Package Index listing](https://swiftpackageindex.com/Trickfest/MaiaEmbedded)
-can still help you discover the project. A URL-only SwiftPM or hosted index
-build needs a way to run the provisioning step before package resolution. Use
-the checkout workflow above to build 2.0 from source.
+```sh
+git clone --branch v2.1.0 --depth 1 https://github.com/Trickfest/MaiaEmbedded.git
+cd MaiaEmbedded
+swift build
+```
+
+The checkout also works as a local Swift package when developing MaiaEmbedded
+alongside an app. Package builds and asset-independent tests resolve the same
+runtime as URL-based consumers. Supply the model when running real inference.
+
+### Upgrade an existing integration
+
+For a remote dependency, update the version requirement to include 2.1.0 and
+resolve the package graph again. A 2.0 local checkout can move to the new tag
+or be replaced with the Git URL shown above. Remove any build step that ran
+the 2.0 runtime provisioner before package resolution. Keep the app's model
+download step and existing `MaiaEmbedded` and `MaiaUCI` products.
 
 ## Quick start with Swift Package Manager
 
@@ -169,11 +160,11 @@ swift run maia-soak --iterations 200
 swift run maia-uci --model Resources/Models/maia3-79m.onnx
 ```
 
-Provision the runtime and download the model before running this gate. It
-covers Debug/Release/Thread Sanitizer tests, actual-model
-reference/API/UCI checks, CLI protocol, soak, benchmark and unsigned platform
-builds. [Benchmarks](Docs/Benchmarks.md) reports latency and memory measured on
-physical Apple hardware. [Testing](Docs/Testing.md) explains how to run checks
+Download the model before running this gate. SwiftPM handles the runtime
+download and checksum verification. The gate covers Debug, Release and Thread
+Sanitizer tests, actual-model reference/API/UCI checks, CLI protocol, soak,
+benchmark and unsigned platform builds. [Benchmarks](Docs/Benchmarks.md) reports
+latency and memory measured on physical Apple hardware. [Testing](Docs/Testing.md) explains how to run checks
 and reproduce measurements;
 [Troubleshooting](Docs/Troubleshooting.md) covers assets, lifecycle and scores.
 GitHub-hosted validation is optional; no workflow is required or automatically run.

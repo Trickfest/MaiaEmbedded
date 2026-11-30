@@ -21,8 +21,12 @@ let package = Package(
         .package(url: "https://github.com/Trickfest/SwiftChessTools.git", from: "1.4.0"),
     ],
     targets: [
-        // Provision the native slices from Microsoft's pinned NuGet package.
-        .binaryTarget(name: "onnxruntime", path: ".build/onnx-runtime/onnxruntime.xcframework"),
+        // The release archive assembles the native slices from Microsoft's pinned NuGet package.
+        .binaryTarget(
+            name: "onnxruntime",
+            url: "https://github.com/Trickfest/ONNXRuntimeAppleArtifacts/releases/download/v1.24.2/onnxruntime-1.24.2-nuget-apple.zip",
+            checksum: "99d4d32b79e4c951a45e322e3c4c5eb08171d9b0199b68dd5c0d4c11a9e32c1d"
+        ),
         .target(
             name: "OnnxRuntimeBindings",
             dependencies: ["onnxruntime"],

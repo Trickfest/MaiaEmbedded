@@ -4,8 +4,8 @@
 Apple apps use the in-process adapter. No subprocess or redirected process-wide
 streams are needed inside an app.
 
-Provision the runtime from NuGet before building either product from the
-[source checkout](../README.md#installation). The CLI and app load a local model.
+SwiftPM resolves the ONNX Runtime archive for both products when following the
+[installation guide](../README.md#installation). The CLI and app load a local model.
 
 ## Lifecycle
 

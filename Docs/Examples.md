@@ -1,6 +1,6 @@
 # Examples
 
-Complete the [source checkout and runtime setup](../README.md#installation)
+Follow the [installation guide](../README.md#installation)
 before building these examples. Each inference example accepts the pinned model
 as a local file URL.
 

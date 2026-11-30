@@ -16,7 +16,8 @@ use UTC.
 The October 2026 runs used the same 316 MB model, ONNX Runtime 1.24.2 CPU
 execution from Microsoft's SwiftPM distribution, FP32, two intra-op threads
 and basic graph optimization. These measurements describe that distribution.
-MaiaEmbedded 2.0 obtains the same runtime version from NuGet. The model SHA-256
+MaiaEmbedded 2.x uses libraries from Microsoft's NuGet release of the same
+runtime version. The model SHA-256
 and source identities are recorded in [Provenance](Provenance.md). Each run checked the
 [20-position reference corpus](../Sources/MaiaBenchmarkSupport/Resources/reference.json)
 before timing inference. Raw logit and probability errors stayed below the

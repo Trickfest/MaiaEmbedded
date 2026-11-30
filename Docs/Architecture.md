@@ -22,9 +22,10 @@ clocks, game storage or networking. Public module catalogs provide Xcode DocC.
 
 ChessCore supplies semantic FEN validation, move replay, legality and outcomes.
 ONNX types stay internal. SwiftChessTools resolves from its public versioned
-dependency. SwiftPM compiles the vendored Microsoft Objective-C bindings and
-links the XCFramework provisioned from NuGet. The model remains a caller-owned
-file that loads at runtime. See [Provenance](Provenance.md) for the source and
+dependency. SwiftPM compiles the vendored Microsoft Objective-C bindings,
+downloads the checksum-pinned XCFramework assembled from NuGet and links its
+platform slice. The model remains a caller-owned file that loads at runtime.
+See [Provenance](Provenance.md) for the source and
 binary identities.
 
 CPU FP32, basic graph optimization and two intra-op threads are the measured

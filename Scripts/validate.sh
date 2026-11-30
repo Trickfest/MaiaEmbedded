@@ -5,7 +5,6 @@ cd "$(dirname "$0")/.."
 [[ -f Resources/Models/maia3-79m.onnx ]] || {
     printf '%s\n' 'Run Scripts/download-model.sh before the complete local gate.' >&2; exit 1;
 }
-python3 Scripts/provision-onnx-runtime.py
 export MAIA_MODEL_PATH="$PWD/Resources/Models/maia3-79m.onnx"
 mkdir -p .build/results
 swift package dump-package > /dev/null

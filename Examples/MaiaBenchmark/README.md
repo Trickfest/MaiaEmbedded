@@ -5,17 +5,16 @@ two-rating policies, UCI checks and inference measurements.
 
 ## Setup
 
-From a [MaiaEmbedded checkout](../../README.md#check-out-and-provision-the-runtime),
+From a [MaiaEmbedded checkout](../../README.md#build-from-a-checkout),
 run these commands from the package root:
 
 ```sh
-python3 Scripts/provision-onnx-runtime.py
 Scripts/download-model.sh
 open Examples/MaiaBenchmark/MaiaBenchmark.xcodeproj
 ```
 
 Choose the MaiaBenchmark scheme and an Apple silicon Mac, iPhone or iPad
-destination. The project uses the local provisioned runtime and bundles the
+destination. Xcode resolves the runtime through SwiftPM and bundles the
 downloaded model. Inference runs offline.
 
 For physical iPhone/iPad builds, copy `Configurations/Signing.local.xcconfig.example`
