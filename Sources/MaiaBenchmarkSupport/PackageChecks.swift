@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
 import MaiaEmbedded
+import MaiaUCI
 
 /// Portable numeric summary of direct-API and UCI validation checks.
 public struct MaiaPackageReport: Codable, Sendable {
@@ -84,14 +85,16 @@ public enum MaiaPackageChecks {
                 logitError = max(logitError, errors.0); probabilityError = max(probabilityError, errors.1)
             }
             let fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-            for rating in [1200, 2000] {
-                let request = MaiaRequest(initialFEN: fen, moves: ["e2e4", "e7e5", "g1f3"], useHistory: true,
-                                          selfRating: rating, opponentRating: 1600)
-                let selection = try await session.selectMove(request, options: .init(seed: 42))
-                previews.append(.init(rating: rating, opponentRating: 1600,
-                    moves: Array(selection.prediction.rankedMoves.prefix(5)),
-                    probabilities: selection.prediction.probabilities, selectedMove: selection.move))
+            let request = MaiaRequest(initialFEN: fen, moves: ["e2e4", "e7e5", "g1f3"], useHistory: true)
+            let ratings = [1200, 2000].map { MaiaRatingPair(selfRating: $0, opponentRating: 1600) }
+            let predictions = try await session.compare(request, ratings: ratings)
+            for (pair, prediction) in zip(ratings, predictions) {
+                let selection = try MaiaSampler.select(from: prediction, options: .init(seed: 42))
+                previews.append(.init(rating: pair.selfRating, opponentRating: pair.opponentRating,
+                    moves: Array(prediction.rankedMoves.prefix(5)),
+                    probabilities: prediction.probabilities, selectedMove: selection.move))
             }
+            try await checkSharedSession(session, request: request, legalMoves: Set(predictions[0].probabilities.keys))
             await session.unload()
             try Task.checkCancellation()
             try await MaiaUCIChecks.run(modelURL: modelURL, iterations: uciRequests)
@@ -116,5 +119,22 @@ public enum MaiaPackageChecks {
             modelSHA256: MaiaSession.modelSHA256, referenceCases: corpus.cases.count,
             maxLogitError: logitError, maxProbabilityError: probabilityError,
             uciRequests: uciRequests, ratings: previews)
+    }
+
+    private static func checkSharedSession(_ session: MaiaSession, request: MaiaRequest, legalMoves: Set<String>) async throws {
+        let capture = MaiaLineCapture()
+        let engine = MaiaEngine(session: session) { capture.append($0) }
+        try engine.start()
+        engine.sendCommand("isready")
+        engine.sendCommand("position startpos moves " + request.moves.joined(separator: " "))
+        engine.sendCommand("go depth 1")
+        await engine.waitForIdle()
+        await engine.shutdown()
+        try Task.checkCancellation()
+        let lines = capture.take()
+        let moves = lines.filter { $0.hasPrefix("bestmove ") }.map { String($0.dropFirst(9)) }
+        guard lines.contains("readyok"), moves.count == 1, legalMoves.contains(moves[0]), await session.isReady else {
+            throw MaiaError.invalidRequest("Shared-session UCI readiness, prediction or ownership check failed.")
+        }
     }
 }

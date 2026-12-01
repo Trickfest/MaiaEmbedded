@@ -25,14 +25,14 @@ engine evaluations. Releases contain source; consumers build the package locally
 ### Add MaiaEmbedded to an app
 
 In Xcode, choose **File > Add Package Dependencies** and enter
-`https://github.com/Trickfest/MaiaEmbedded.git`. Select version 2.1.0 or later in
+`https://github.com/Trickfest/MaiaEmbedded.git`. Select version 2.2.0 or later in
 the 2.x release line and add `MaiaEmbedded` for direct calls or `MaiaUCI` for an
 in-process UCI adapter. Set the macOS app's build architecture to `arm64`.
 A Swift package manifest can specify the same URL:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/Trickfest/MaiaEmbedded.git", from: "2.1.0"),
+    .package(url: "https://github.com/Trickfest/MaiaEmbedded.git", from: "2.2.0"),
 ],
 targets: [.target(name: "MyApp", dependencies: [
     .product(name: "MaiaEmbedded", package: "MaiaEmbedded"),
@@ -50,7 +50,7 @@ local file. See [Provenance](Docs/Provenance.md) for the source and licenses.
 ### Build from a checkout
 
 ```sh
-git clone --branch v2.1.0 --depth 1 https://github.com/Trickfest/MaiaEmbedded.git
+git clone --branch v2.2.0 --depth 1 https://github.com/Trickfest/MaiaEmbedded.git
 cd MaiaEmbedded
 swift build
 ```
@@ -61,11 +61,14 @@ runtime as URL-based consumers. Supply the model when running real inference.
 
 ### Upgrade an existing integration
 
-For a remote dependency, update the version requirement to include 2.1.0 and
-resolve the package graph again. A 2.0 local checkout can move to the new tag
-or be replaced with the Git URL shown above. Remove any build step that ran
-the 2.0 runtime provisioner before package resolution. Keep the app's model
-download step and existing `MaiaEmbedded` and `MaiaUCI` products.
+Update the version requirement to include 2.2.0 and resolve the package graph
+again. This adds rating comparison and a shared-session UCI initializer. Existing
+predictions and UCI play remain compatible. Continue using the same verified
+model download and the `MaiaEmbedded` and `MaiaUCI` products.
+
+If upgrading from a 2.0 local checkout, switch to the Git URL shown above or
+check out the new tag. SwiftPM now provisions the runtime during package
+resolution, so remove the earlier runtime provisioning build step.
 
 ## Quick start with Swift Package Manager
 
@@ -91,6 +94,18 @@ await session.unload()
 Applications should observe the throwing task, present errors and unload
 on success **and** failure. See [Examples](Docs/Examples.md) for that pattern and
 [Architecture](Docs/Architecture.md) for all input, sampling and outcome contracts.
+
+When sampling a series of moves, retain a `MaiaSeededGenerator` and pass it to
+`MaiaSampler.select(from:options:using:)`. A fixed `options.seed` restarts the
+random stream on each direct select call.
+
+### Compare ratings for one position
+
+Use `session.compare(_:ratings:)` with a prepared session and one or more
+`MaiaRatingPair` values. The session replays the line and encodes the board
+once, then returns a full legal-move prediction for each pair in input order.
+Keep the opponent's rating fixed to compare how the side to move is predicted
+to play at different Lichess levels. See [the comparison example](Docs/Examples.md#compare-move-likelihoods-across-ratings).
 
 ### Send UCI commands
 
@@ -133,7 +148,7 @@ changing any of them.
 ## Lifecycle and threading
 
 `MaiaSession` is an actor that serializes model ownership and inference away
-from the UI actor. Reuse one prepared session for sequential rating comparisons.
+from the UI actor. Use one prepared session for successive positions and rating comparisons.
 `prepare()` is idempotent, and `unload()` permits preparation again. Cancellation
 is checked before and after native work; it cannot forcibly interrupt a kernel.
 Direct clients own their screen/request generation checks.
@@ -142,7 +157,10 @@ Direct clients own their screen/request generation checks.
 current protocol generation and schedules cleanup; `shutdown()` also awaits
 cleanup and callback drainage. It is restartable. It does not redirect process
 standard streams and does not share the other wrappers' single-stream-owner
-restriction. Independent sessions each retain a large model; budget memory.
+restriction. Independent sessions each retain a large model. Use
+`MaiaEngine(session:lineHandler:)` to share the host's direct API session with
+UCI play. The host awaits adapter shutdown and any outstanding direct calls
+before unloading the shared session. See [UCI lifecycle](Docs/UCI.md#lifecycle).
 
 ## Reference app
 

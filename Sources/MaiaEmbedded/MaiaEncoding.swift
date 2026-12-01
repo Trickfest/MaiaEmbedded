@@ -21,14 +21,16 @@ package struct MaiaInput: Sendable {
 /// Keep fixture byte hashes authoritative when changing layout or orientation.
 package enum MaiaEncoding {
     package static func prepare(_ request: MaiaRequest) throws -> MaiaInput {
+        try MaiaRatingPair(selfRating: request.selfRating, opponentRating: request.opponentRating).validate()
+        return try preparePosition(request)
+    }
+
+    static func preparePosition(_ request: MaiaRequest) throws -> MaiaInput {
         do { return try encode(request) }
         catch let error as MaiaError { throw error }
         catch { throw MaiaError.invalidRequest(error.localizedDescription) }
     }
     private static func encode(_ request: MaiaRequest) throws -> MaiaInput {
-        guard (600...2600).contains(request.selfRating), (600...2600).contains(request.opponentRating) else {
-            throw MaiaError.invalidRequest("Ratings must be in 600...2600.")
-        }
         guard request.initialFEN.utf8.count <= 1024, request.moves.count <= 20_000 else {
             throw MaiaError.invalidRequest("Position/history exceeds the supported input size.")
         }

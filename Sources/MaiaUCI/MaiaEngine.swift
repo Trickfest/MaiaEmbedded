@@ -13,7 +13,7 @@ import MaiaEmbedded
 /// UCI time/depth limits do not calibrate playing strength or interrupt kernels.
 /// Swift `stop()` closes the interface; the UCI `stop` command instead completes
 /// an active request with a best move. Await `shutdown()` before releasing or
-/// replacing a model. Independent engine instances each consume model memory.
+/// replacing a model. Use a host-owned session to share weights with direct API calls.
 public final class MaiaEngine: @unchecked Sendable {
     /// An ordered, off-main-actor callback receiving one UCI output line.
     ///
@@ -110,6 +110,23 @@ public final class MaiaEngine: @unchecked Sendable {
             predict: { try await session.predict($0) },
             unload: { await session.unload() }), lineHandler: lineHandler)
     }
+
+    /// Creates a stopped adapter over a session owned by the host.
+    ///
+    /// Uses standard UCI option defaults and prepares the session as needed.
+    /// Adapter shutdown awaits its own work and callbacks. The host is responsible
+    /// for unloading the session after every adapter has shut down and direct API
+    /// work has finished.
+    /// - Parameters:
+    ///   - session: The session shared with direct predictions or comparisons.
+    ///   - lineHandler: A retained, ordered output callback that returns promptly.
+    public convenience init(session: MaiaSession, lineHandler: @escaping LineHandler) {
+        self.init(configuration: .init(model: session.configuration), backend: MaiaBackend(
+            prepare: { try await session.prepare() },
+            predict: { try await session.predict($0) },
+            unload: {}), lineHandler: lineHandler)
+    }
+
     init(configuration: Configuration, backend: MaiaBackend, lineHandler: @escaping LineHandler) {
         self.configuration = configuration; self.options = configuration
         self.backend = backend; self.handler = lineHandler

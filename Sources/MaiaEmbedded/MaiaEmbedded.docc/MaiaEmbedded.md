@@ -10,6 +10,9 @@ model, submit ``MaiaRequest`` values, then inspect ``MaiaPrediction`` or select 
 move through ``MaiaSampler``. Reuse the session across sequential requests to
 avoid loading a separate model for each rating or position.
 
+Use ``MaiaSession/compare(_:ratings:)`` to get one prediction per rating pair
+for the same position and history.
+
 Ratings condition human play at Lichess levels; they are not calibrated engine
 strengths. A prediction preserves original legal-move probabilities. Temperature,
 TopP and move restrictions affect only the selection distribution. Human-game
@@ -36,6 +39,7 @@ result. Separate prepared sessions each consume substantial model memory.
 
 ### Requests and results
 - ``MaiaRequest``
+- ``MaiaRatingPair``
 - ``MaiaPrediction``
 - ``MaiaOutcome``
 - ``MaiaError``

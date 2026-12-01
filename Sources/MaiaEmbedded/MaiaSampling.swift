@@ -87,8 +87,12 @@ public enum MaiaSampler {
             var generator = MaiaSeededGenerator(seed: seed)
             return try select(from: prediction, options: options, using: &generator)
         }
-        var generator = SystemRandomNumberGenerator()
-        return try select(from: prediction, options: options, using: &generator)
+        // Keep the system generator concrete. Passing the zero-sized value by
+        // generic inout can trip Thread Sanitizer in a Debug build.
+        return try select(from: prediction, options: options) {
+            var generator = SystemRandomNumberGenerator()
+            return generator.next()
+        }
     }
 
     /// Selects using a caller-owned random stream, advancing it when sampling occurs.
@@ -103,6 +107,11 @@ public enum MaiaSampler {
     ///   non-finite logits. Reproducibility requires identical logits and settings.
     public static func select<R: RandomNumberGenerator>(from prediction: MaiaPrediction,
         options: MaiaSamplingOptions = .init(), using generator: inout R) throws -> MaiaSelection {
+        try select(from: prediction, options: options) { generator.next() }
+    }
+
+    private static func select(from prediction: MaiaPrediction, options: MaiaSamplingOptions,
+                               nextRandom: () -> UInt64) throws -> MaiaSelection {
         try options.validate()
         if prediction.terminal { return MaiaSelection(move: nil, prediction: prediction, selectionProbabilities: [:]) }
         let moves = prediction.logits.keys.filter { options.allowedMoves?.contains($0) ?? true }.sorted()
@@ -135,7 +144,7 @@ public enum MaiaSampler {
         }
         let keptTotal = probabilities.prefix(kept).reduce(0,+)
         let distribution = Dictionary(uniqueKeysWithValues: (0..<kept).map { (ranked[$0], probabilities[$0] / keptTotal) })
-        let draw = Double(generator.next() >> 11) / 9_007_199_254_740_992
+        let draw = Double(nextRandom() >> 11) / 9_007_199_254_740_992
         var cumulative = 0.0
         var chosen = ranked[kept - 1]
         for move in ranked.prefix(kept) {

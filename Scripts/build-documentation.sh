@@ -10,5 +10,5 @@ for module in MaiaEmbedded MaiaUCI MaiaBenchmarkSupport; do
     xcrun docc convert "Sources/$module/$module.docc" \
         --additional-symbol-graph-dir ".build/docs/$module-symbols" \
         --fallback-display-name "$module" --fallback-bundle-identifier "org.maiaembedded.$module" \
-        --fallback-bundle-version "${MAIA_DOCUMENTATION_VERSION:-2.1.0}" --output-path ".build/docs/$module.doccarchive" --warnings-as-errors
+        --fallback-bundle-version "${MAIA_DOCUMENTATION_VERSION:-2.2.0}" --output-path ".build/docs/$module.doccarchive" --warnings-as-errors
 done

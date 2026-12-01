@@ -33,6 +33,10 @@ suppresses queued output and schedules cleanup. A callback already executing may
 finish. ``MaiaEngine/shutdown()`` also waits for cleanup and callback drainage.
 The object can be started again afterward.
 
+Use ``MaiaEngine/init(session:lineHandler:)`` to share a host-owned session with
+direct Swift calls. Adapter shutdown drains UCI work. The host unloads the shared
+session after adapter shutdown and completion of any direct calls.
+
 ``MaiaEngine/waitForIdle()`` waits for submitted native work and callbacks. It is
 not a resource-release barrier, and an infinite request can still hold a computed
 best move afterward. Send UCI `stop` to finish that protocol request.

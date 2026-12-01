@@ -16,7 +16,7 @@ public actor MaiaSession {
     /// Configuration value used to create this session.
     public typealias Configuration = MaiaConfiguration
     /// The immutable configuration snapshot supplied at initialization.
-    public let configuration: Configuration
+    public nonisolated let configuration: Configuration
     /// Creates an unloaded session without validating or opening the model.
     ///
     /// - Parameter configuration: A local model URL and CPU thread settings. Each
@@ -90,7 +90,47 @@ public actor MaiaSession {
     ///   failure; `CancellationError` before or after native work. Cancellation cannot
     ///   interrupt an ONNX kernel. Hosts must reject results for replaced requests.
     public func predict(_ request: MaiaRequest) throws -> MaiaPrediction {
-        try translateErrors { try autoreleasepool { try predictWithinPool(request) } }
+        let pair = MaiaRatingPair(selfRating: request.selfRating, opponentRating: request.opponentRating)
+        return try compare(request, ratings: [pair])[0]
+    }
+
+    /// Compares human move likelihoods for one position across rating pairs.
+    ///
+    /// Prepare the session first. The comparison replays and encodes the position
+    /// once and uses the same loaded model for every pair. A nonterminal position
+    /// requires one inference per pair.
+    /// - Parameters:
+    ///   - request: Root FEN, recorded legal moves and history mode. The request's
+    ///     rating fields apply to single predictions and are ignored here.
+    ///   - ratings: One or more side-to-move and opponent rating pairs, each in 600...2600.
+    /// - Returns: One prediction per pair in the supplied order, including repeats.
+    ///   Probabilities cover all legal moves before sampling. Automatic terminal
+    ///   positions return the same known outcome and empty policy for every pair.
+    /// - Throws: `MaiaError` for an unprepared session, invalid input or native/model
+    ///   failure. `CancellationError` stops the comparison at a checkpoint before
+    ///   or after a native run, without partial results.
+    public func compare(_ request: MaiaRequest, ratings: [MaiaRatingPair]) throws -> [MaiaPrediction] {
+        try translateErrors {
+            try autoreleasepool {
+                try Task.checkCancellation()
+                guard let session else { throw MaiaError.notLoaded }
+                guard !ratings.isEmpty else {
+                    throw MaiaError.invalidRequest("Provide at least one rating pair.")
+                }
+                for pair in ratings { try pair.validate() }
+                let input = try MaiaEncoding.preparePosition(request)
+                try Task.checkCancellation()
+                if input.terminal {
+                    let prediction = MaiaPrediction(terminal: true, logits: [:], probabilities: [:],
+                        valueLogits: [], outcomeProbabilities: input.terminalOutcome)
+                    return Array(repeating: prediction, count: ratings.count)
+                }
+                let tokens = try tensor(input.tokens, type: .float, shape: [1, 64, 97])
+                return try ratings.map { pair in
+                    try autoreleasepool { try predict(input, ratings: pair, tokens: tokens, session: session) }
+                }
+            }
+        }
     }
 
     /// Predicts once and selects a move using the supplied sampling settings.
@@ -118,22 +158,17 @@ public actor MaiaSession {
         catch { throw MaiaError.runtimeFailure(error.localizedDescription) }
     }
 
-    private func predictWithinPool(_ request: MaiaRequest) throws -> MaiaPrediction {
+    private func tensor<T>(_ values: [T], type: ORTTensorElementDataType, shape: [NSNumber]) throws -> ORTValue {
+        let bytes = values.withUnsafeBytes { NSMutableData(bytes: $0.baseAddress!, length: $0.count) }
+        return try ORTValue(tensorData: bytes, elementType: type, shape: shape)
+    }
+
+    private func predict(_ input: MaiaInput, ratings: MaiaRatingPair, tokens: ORTValue, session: ORTSession) throws -> MaiaPrediction {
         try Task.checkCancellation()
-        guard let session else { throw MaiaError.notLoaded }
-        let input = try MaiaEncoding.prepare(request)
-        if input.terminal {
-            try Task.checkCancellation()
-            return MaiaPrediction(terminal: true, logits: [:], probabilities: [:], valueLogits: [], outcomeProbabilities: input.terminalOutcome)
-        }
-        func tensor<T>(_ values: [T], type: ORTTensorElementDataType, shape: [NSNumber]) throws -> ORTValue {
-            let bytes = values.withUnsafeBytes { NSMutableData(bytes: $0.baseAddress!, length: $0.count) }
-            return try ORTValue(tensorData: bytes, elementType: type, shape: shape)
-        }
         let outputs = try session.run(withInputs: [
-            "tokens": tensor(input.tokens, type: .float, shape: [1, 64, 97]),
-            "self_elo": tensor([Int64(request.selfRating)], type: .int64, shape: [1]),
-            "opponent_elo": tensor([Int64(request.opponentRating)], type: .int64, shape: [1]),
+            "tokens": tokens,
+            "self_elo": tensor([Int64(ratings.selfRating)], type: .int64, shape: [1]),
+            "opponent_elo": tensor([Int64(ratings.opponentRating)], type: .int64, shape: [1]),
         ], outputNames: ["move_logits", "value_logits"], runOptions: nil)
         func floats(_ name: String, expected: Int) throws -> [Float] {
             guard let output = outputs[name] else { throw MaiaError.incompatibleModel("Missing \(name)") }

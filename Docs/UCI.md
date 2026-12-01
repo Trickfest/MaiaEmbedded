@@ -36,6 +36,12 @@ request; send UCI `stop` to release that best move. `waitForIdle()` does not unl
 the model or throw readiness errors. Inspect diagnostic lines and enforce a
 response deadline; see the complete [host example](Examples.md).
 
+Apps that use UCI play and direct Swift predictions can pass a host-owned
+`MaiaSession` to `MaiaEngine(session:lineHandler:)`. The adapter starts with
+standard UCI defaults, prepares the session on demand, and drains its work
+on shutdown. The host keeps the session ready for other work and unloads it
+once every adapter has shut down and all direct calls have finished.
+
 A valid position or ucinewgame invalidates old search results immediately.
 The host should ordinarily stop/wait for bestmove before issuing a new position;
 replacement intentionally suppresses the old request's bestmove. Invalid

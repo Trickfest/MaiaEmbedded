@@ -4,21 +4,21 @@ Follow the [installation guide](../README.md#installation)
 before building these examples. Each inference example accepts the pinned model
 as a local file URL.
 
-## Direct probabilities and two ratings
+## Compare move likelihoods across ratings
 
 ```swift
 import Foundation
 import MaiaEmbedded
 
-func compare(modelURL: URL, fen: String) async throws -> [MaiaPrediction] {
+func compare(modelURL: URL, rootFEN: String, moves: [String]) async throws -> [MaiaPrediction] {
     let session = MaiaSession(configuration: .init(modelURL: modelURL))
     do {
         try await session.prepare()
-        var results: [MaiaPrediction] = []
-        for rating in [1200, 2000] {
-            results.append(try await session.predict(
-                MaiaRequest(initialFEN: fen, selfRating: rating, opponentRating: 1600)))
+        let position = MaiaRequest(initialFEN: rootFEN, moves: moves, useHistory: true)
+        let ratings = [1200, 1600, 2000].map {
+            MaiaRatingPair(selfRating: $0, opponentRating: 1600)
         }
+        let results = try await session.compare(position, ratings: ratings)
         await session.unload()
         return results
     } catch {
@@ -28,10 +28,15 @@ func compare(modelURL: URL, fen: String) async throws -> [MaiaPrediction] {
 }
 ```
 
-Reuse one session rather than loading a second model for each rating. For
-multiple moves, retain a `MaiaSeededGenerator` and pass it to
-`MaiaSampler.select(from:options:using:)`. A fixed `options.seed` alone restarts
-the random stream on each direct select call.
+The result at index 0 describes the side to move at 1200 against a 1600-rated
+opponent. Every column has probabilities for all legal moves. Use coordinate-UCI
+move keys to line up rows across columns, and look up each column's value for
+the played move. These are human-move predictions. Temperature and TopP only
+affect sampling from a prediction. Keep the session prepared if a screen
+offers comparisons across multiple positions.
+
+For a reproducible export, record `MaiaSession.modelSHA256`, the root FEN,
+recorded moves, history mode and ordered rating pairs alongside the results.
 
 ## One UCI search with cleanup
 
@@ -101,11 +106,17 @@ becomes nil; diagnostic errors are handled first. Applications should retain
 request identities when positions/screens change and observe the throwing task.
 See [UCI](UCI.md) for command and lifecycle contracts.
 
+If the host also calls the direct prediction API, create the adapter with
+`MaiaEngine(session:lineHandler:)` and supply the same `MaiaSession`. Adapter
+shutdown drains UCI work and leaves shared weights available for direct calls.
+The host unloads the session after both interfaces finish.
+
 ## Native reference app
 
 Open `Examples/MaiaBenchmark/MaiaBenchmark.xcodeproj` after downloading the model.
 **Check Swift API & UCI** checks the upstream corpus, displays two rating policies
-using the same loaded session, then checks UCI legality, stop and restart.
+using the same loaded session, checks shared-session shutdown, and exercises
+UCI legality, stop and restart.
 **Run Checks & Benchmark** measures load/warm performance. **20-Minute Session**
 runs a paced sustained workload. Completed reports are shareable.
 Cancel/background invalidates the current operation; returning allows a fresh run.

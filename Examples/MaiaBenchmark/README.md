@@ -26,7 +26,8 @@ require these personal signing values.
 ## Controls
 
 - **Check Swift API & UCI:** validates the reference corpus, previews two rating
-  policies from one loaded session, and checks legal UCI moves, stop and restart.
+  policies from one loaded session, and checks host-owned session lifetime,
+  legal UCI moves, stop and restart.
 - **Run Checks & Benchmark:** measures correctness, load time and warm inference.
 - **20-Minute Session:** measures a sustained workload with paced predictions.
 

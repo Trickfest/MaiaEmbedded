@@ -18,7 +18,9 @@ MAIA_MODEL_PATH="$PWD/Resources/Models/maia3-79m.onnx" swift test
 ```
 
 The tests cover encoding and legal moves, typed errors, terminal positions,
-sampling, session lifecycle and cancellation. UCI tests use a controlled backend
+sampling, session lifecycle and cancellation. Real-model tests compare ordered
+rating results with individual predictions and cover repeats and terminal lines.
+UCI tests use a controlled backend
 to check readiness, options, command ordering, stop/restart and stale-result
 rejection without depending on native inference timing.
 
@@ -40,7 +42,7 @@ For a clean-cache release check, start from a new checkout of the public tag.
 Give SwiftPM new scratch and shared cache paths so it fetches the published ZIP:
 
 ```sh
-git clone --branch v2.1.0 --depth 1 https://github.com/Trickfest/MaiaEmbedded.git
+git clone --branch v2.2.0 --depth 1 https://github.com/Trickfest/MaiaEmbedded.git
 cd MaiaEmbedded
 proof_dir="$(mktemp -d)"
 swift build --arch arm64 --scratch-path "$proof_dir/scratch" --cache-path "$proof_dir/cache" \
@@ -64,8 +66,9 @@ swift run maia-soak --iterations 200
 Scripts/run-mac-benchmark.sh 30
 ```
 
-The smoke and soak tools verify the reference corpus and two-rating predictions,
-then exercise legal/terminal UCI requests, infinite stop and adapter restart.
+The smoke and soak tools verify the reference corpus and two-rating comparisons,
+then exercise shared-session ownership, legal/terminal UCI requests, infinite
+stop and adapter restart.
 They exit nonzero on failure. The benchmark measures model load, warm latency,
 paced inference, memory, thermal state and unload/reload behavior. Pass `1200`
 instead of `30` to run a 20-minute workload.

@@ -44,3 +44,26 @@ public struct MaiaRequest: Codable, Sendable {
     /// - Throws: `MaiaError.invalidRequest` if validation fails.
     public func validate() throws { _ = try MaiaEncoding.prepare(self) }
 }
+
+/// Human-play conditioning ratings for one prediction in a comparison.
+///
+/// Both ratings use the Lichess 600...2600 scale. They are relative to the side
+/// to move, which can be either White or Black.
+public struct MaiaRatingPair: Codable, Equatable, Sendable {
+    /// The final side-to-move rating.
+    public let selfRating: Int
+    /// The opposing side's rating.
+    public let opponentRating: Int
+
+    /// Creates a pair. A comparison validates both ratings before inference.
+    public init(selfRating: Int, opponentRating: Int) {
+        self.selfRating = selfRating
+        self.opponentRating = opponentRating
+    }
+
+    func validate() throws {
+        guard (600...2600).contains(selfRating), (600...2600).contains(opponentRating) else {
+            throw MaiaError.invalidRequest("Ratings must be in 600...2600.")
+        }
+    }
+}

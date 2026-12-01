@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 2.2.0 - 2026-11-30
+
+- Compare the same position and recorded history at multiple rating pairs in one
+  Swift call. The session prepares the position once and returns the full legal
+  move distributions in input order.
+- Share a host-owned Maia session between UCI play and direct prediction so apps
+  can compare ratings while keeping one loaded model.
+
 ## 2.1.0 - 2026-11-30
 
 - Restore Git URL installation. SwiftPM downloads and verifies the versioned
